@@ -12,12 +12,15 @@ const useAnecdoteStore = create((set, get) => ({
     vote: async (id) => {
       const anecdote = get().anecdotes.find((a) => a.id === id)
       if (!anecdote) return
-      const updated = await anecdoteService.update(id, {
-        ...anecdote,
-        votes: anecdote.votes + 1,
-      })
+      const updated = { ...anecdote, votes: anecdote.votes + 1 }
+      // optimistic update: the next click sees the incremented count
+      // even if the PUT request has not completed yet
       set((state) => ({
         anecdotes: state.anecdotes.map((a) => (a.id === id ? updated : a)),
+      }))
+      const saved = await anecdoteService.update(id, updated)
+      set((state) => ({
+        anecdotes: state.anecdotes.map((a) => (a.id === id ? saved : a)),
       }))
     },
     add: async (content) => {
